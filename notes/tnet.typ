@@ -1357,6 +1357,152 @@ julia> gradients = cost_and_gradient(optcode, (tensors...,));
 
 The returned `gradients` is a vector of arrays, each of which is an adjoint of an input tensor.
 
+= Noisy Circuit Simulation with Tensor Networks
+
+Real quantum devices suffer from noise that fundamentally alters their computational behavior. While theoretical quantum circuits assume perfect unitary evolution, practical quantum computers experience decoherence, gate errors, and measurement imperfections. Tensor networks provide an elegant framework for simulating these noisy quantum systems through their ability to efficiently represent mixed states and quantum channels.
+
+== Mixed States and Density Matrices
+
+#definition([Density Matrix])[
+  A _density matrix_ $rho$ provides a complete quantum mechanical description of both pure and mixed quantum states. For a quantum system that may be in state $|psi_i angle.r$ with probability $p_i$, the density matrix is:
+  $
+  rho = sum_i p_i |psi_i angle.r angle.l psi_i|
+  $
+  where $sum_i p_i = 1$ and $p_i ≥ 0$. For pure states, $rho = |psi angle.r angle.l psi|$, while mixed states result from decoherence or partial information about the quantum system.
+]
+
+*Tensor network representation*: Density matrices map naturally onto tensor networks by "doubling" the Hilbert space. Each qubit contributes both a "bra" and "ket" index to the network:
+
+#figure(canvas({
+  import draw: *
+  let s(it) = text(11pt, it)
+  tensor((0, 0), "rho", s[$rho$])
+  line("rho", (rel: (0, 1)), name: "top")
+  line("rho", (rel: (0, -1)), name: "bot")
+  content((rel: (0.5, 0), to: "top"), s[ket])
+  content((rel: (0.5, 0), to: "bot"), s[bra])
+}), numbering: none)
+
+This doubled representation enables simulation of decoherence effects that pure state methods cannot capture.
+
+== Quantum Channels and Noise Models
+
+Quantum noise processes are mathematically described by _quantum channels_—completely positive, trace-preserving (CPTP) maps that transform density matrices. These maps capture the irreversible effects of environmental interaction.
+
+=== Depolarizing Channel
+The most common noise model in quantum computing replaces the quantum state with the maximally mixed state with probability $p$:
+$
+cal(E)_"depol"(rho) = (1-p)rho + frac(p, 2^n) I
+$
+
+*Tensor network implementation*: Using the Pauli transfer matrix (PTM) formalism introduced in the quantum error correction section, the depolarizing channel becomes diagonal in the Pauli basis:
+#figure(canvas({
+  import draw: *
+  let s(it) = text(10pt, it)
+  tensor((0, 0), "E", s[$cal(E)_"depol"$])
+  line("E", (rel: (-0.7, 0.7)))
+  line("E", (rel: (0.7, 0.7)))
+  line("E", (rel: (-0.7, -0.7)))
+  line("E", (rel: (0.7, -0.7)))
+  content((2, 0), s[$=$])
+  content((3, 0), s[$(1-p)$])
+  line((3.5, 0.5), (4.5, 0.5))
+  line((3.5, -0.5), (4.5, -0.5))
+  content((5, 0), s[$+$])
+  content((5.5, 0), s[$p$])
+  circle((6, -0.5), radius:0.15, name: "a")
+  content((6, -0.5), s[$0$])
+  line("a", (rel: (-0.4, 0)))
+  circle((6, 0.5), radius:0.15, name: "b")
+  content((6, 0.5), s[$0$])
+  line("b", (rel: (-0.4, 0)))
+  circle((6.4, -0.5), radius:0.15, name: "c")
+  content((6.4, -0.5), s[$0$])
+  line("c", (rel: (0.4, 0)))
+  circle((6.4, 0.5), radius:0.15, name: "d")
+  content((6.4, 0.5), s[$0$])
+  line("d", (rel: (0.4, 0)))
+}), numbering: none)
+
+This decomposition reveals that depolarizing noise can be simulated efficiently: the first term preserves quantum correlations while the second term (rank-1) eliminates them entirely.
+
+=== Amplitude Damping
+Models energy dissipation processes like spontaneous emission, with Kraus operators:
+$
+K_0 = mat(1, 0; 0, sqrt(1-gamma)), quad K_1 = mat(0, sqrt(gamma); 0, 0)
+$
+
+=== Phase Damping
+Represents pure dephasing without energy loss:
+$
+K_0 = sqrt(1-gamma/2) I, quad K_1 = sqrt(gamma/2) Z
+$
+
+== Simulation Strategies
+
+*Monte Carlo sampling*: For weak noise, quantum trajectories methods sample stochastic realizations of the noise process. Each trajectory evolves a pure state under randomly applied Kraus operators, with final results averaged over many realizations.
+
+*Direct density matrix evolution*: Strong noise requires full mixed-state simulation through density matrix evolution. Tensor networks handle the exponential scaling through:
+- Matrix Product Density Operators (MPDO) for 1D systems
+- Projected Entangled Pair States (PEPS) for 2D systems
+- Tree tensor networks for hierarchical structures
+
+*Polynomial-time algorithms*: Remarkably, certain noise models enable polynomial-time classical simulation:
+- Stabilizer circuits with depolarizing noise
+- Clifford circuits with Pauli noise
+- Matchgate circuits with fermionic noise
+
+These results establish fundamental limits on quantum computational advantage in noisy intermediate-scale quantum (NISQ) devices.
+
+== Example: Noisy Bell State Preparation
+
+Consider preparing a Bell state $|Phi^+ angle.r = (|00 angle.r + |11 angle.r)/sqrt(2)$ under depolarizing noise with probability $p$ after each gate:
+
+#figure(canvas({
+  import draw: *
+  let s(it) = text(11pt, it)
+  let dy = 1.2
+  tensor((0, 0), "init1", s[$|0 angle.r$])
+  tensor((0, -dy), "init2", s[$|0 angle.r$])
+  tensor((1, 0), "H", s[$H$])
+  tensor((2.5, 0), "noise1", s[$cal(E)$])
+  tensor((2.5, -dy), "noise2", s[$cal(E)$])
+  tensor((4, -dy/2), "CNOT", s[CNOT])
+  tensor((5.5, 0), "noise3", s[$cal(E)$])
+  tensor((5.5, -dy), "noise4", s[$cal(E)$])
+
+  line("init1", "H")
+  line("init2", (rel: (1, 0)))
+  line("H", "noise1")
+  line((rel: (1, 0), to: "init2"), "noise2")
+  line("noise1", "CNOT")
+  line("noise2", "CNOT")
+  line("CNOT", "noise3", name: "top")
+  line("CNOT", "noise4", name: "bot")
+  line("noise3", (rel: (1, 0)))
+  line("noise4", (rel: (1, 0)))
+
+  // Add density matrix legs
+  bezier("noise1.north", (rel: (0, 0.8), to: "noise1"))
+  bezier("noise2.south", (rel: (0, -0.8), to: "noise2"))
+  bezier("noise3.north", (rel: (0, 0.8), to: "noise3"))
+  bezier("noise4.south", (rel: (0, -0.8), to: "noise4"))
+}), numbering: none)
+
+The tensor network represents the full density matrix evolution, capturing how noise degrades quantum correlations. For depolarizing noise with strength $p$, the final state becomes:
+$
+rho_"final" = (1-p)^3 |Phi^+ angle.r angle.l Phi^+| + "mixed contributions"
+$
+
+where the mixing probability increases exponentially with circuit depth—a fundamental challenge for NISQ devices.
+
+*Complexity scaling*: The bond dimension grows exponentially with noise strength and circuit depth for general noisy circuits. However, specialized tensor network techniques can mitigate this growth:
+- **Purification methods** double the system size but maintain pure state evolution
+- **Time-evolving block decimation (TEBD)** truncates bonds during evolution
+- **Density matrix renormalization group (DMRG)** optimizes the network structure
+
+These advances enable simulation of moderately noisy circuits with hundreds of qubits, providing essential benchmarks for near-term quantum devices.
+
 = Quantum Circuit Simulation
 
 == Quantum States and Quantum Gates
