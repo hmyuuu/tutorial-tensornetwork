@@ -70,10 +70,28 @@ Advanced Materials Thrust, Function Hub, HKUST(GZ)])
 = Tensor Networks
 
 == Representations of Multilinear Algebra
+
 A _tensor network_ is a mathematical framework that represents multilinear algebra operations as intuitive graphical structures, where tensors become nodes and shared indices become connecting edges. This diagrammatic approach transforms complex high-dimensional contractions into accessible visual networks that expose the underlying computational structure.
 
-The framework exhibits remarkable universality, emerging across diverse domains: _einsum_ notation@Harris2020 in numerical computing, _factor graphs_@Bishop2006 in probabilistic inference, _sum-product networks_ in machine learning, and _junction trees_@Villescas2023 in graphical models. Tensor networks have revolutionized quantum circuit simulation@Markov2008, quantum error correction@Piveteau2024, neural network compression@Qing2024, and strongly correlated quantum materials@Haegeman2016.
+The framework exhibits remarkable universality, emerging across diverse domains: _einsum_ notation@Harris2020 in numerical computing (detailed in Section 2.2), _factor graphs_@Bishop2006 in probabilistic inference, _sum-product networks_ in machine learning, and _junction trees_@Villescas2023 in graphical models. Tensor networks have revolutionized quantum circuit simulation@Markov2008 (covered in Section 4), quantum error correction@Piveteau2024 (Section 5), neural network compression@Qing2024, and strongly correlated quantum materials@Haegeman2016.
 
+*Chapter roadmap*: This section establishes the mathematical foundations. We'll progress from multilinear algebra basics to tensor network diagrams (Section 2.1), then explore computational complexity (Section 2.2) and optimization strategies (Section 2.3). The concepts developed here will be essential for understanding quantum applications in later sections.
+
+=== From Linear to Multilinear: Building Intuition
+
+Before diving into formal definitions, let's build intuition by connecting multilinear algebra to familiar linear algebra concepts.
+
+*Linear functions* are the foundation: A function $f: V -> W$ is linear if it preserves vector addition and scalar multiplication:
+- $f(x + y) = f(x) + f(y)$ (additivity)
+- $f(alpha x) = alpha f(x)$ (homogeneity)
+
+Familiar examples include matrix multiplication $f(x) = A x$ and the dot product $f(x) = angle.l v, x angle.r$ for fixed vector $v$.
+
+*Bilinear functions* extend this to two arguments: A function $f: V_1 times V_2 -> W$ is bilinear if it's linear in each argument when the other is fixed:
+- $f(alpha x_1 + beta x_2, y) = alpha f(x_1, y) + beta f(x_2, y)$
+- $f(x, alpha y_1 + beta y_2) = alpha f(x, y_1) + beta f(x, y_2)$
+
+The inner product $angle.l x, y angle.r$ exemplifies bilinearity—linear in $x$ when $y$ is fixed, and linear in $y$ when $x$ is fixed.
 
 #definition([Multilinear algebra])[
   _Multilinear algebra_ is the study of functions that are linear in each of their arguments separately. A function $f: V_1 times V_2 times dots times V_k -> W$ is called _multilinear_ if it is linear with respect to each argument when all other arguments are held fixed. That is, for any $i in {1, 2, dots, k}$ and fixed values of all arguments except the $i$-th, the function
@@ -83,37 +101,75 @@ The framework exhibits remarkable universality, emerging across diverse domains:
   is linear. The canonical example is the inner product $angle.l x, y angle.r$, which is _bilinear_—linear in $x$ when $y$ is fixed, and linear in $y$ when $x$ is fixed.
 ]
 
-To build intuition, we begin by recalling that a function $f$ is _linear_ if it satisfies the fundamental properties of additivity, where $f(x + y) = f(x) + f(y)$ for any vectors $x$ and $y$, and homogeneity, where $f(alpha x) = alpha f(x)$ for any scalar $alpha$. 
+=== Key Examples of Multilinear Operations
 
-Consider the chain multiplication of matrices:
+Let's examine several important multilinear operations that frequently appear in tensor networks:
+
+*1. Matrix multiplication chain*: The composition $C = A B$ where $(A B)_(i k) = sum_j A_(i j) B_(j k)$ is bilinear in matrices $A$ and $B$. This extends naturally to longer chains:
 $
   O_(i n) = sum_(j,k,l,m) A_(i j) B_(j k) C_(k l) D_(l m) E_(m n)
 $ <eq:tensor-contraction>
 This expression exemplifies a _tensor contraction_—a multilinear map where the output $O_(i n)$ depends linearly on each input tensor $A, B, C, D, E$. The summation over repeated indices $(j, k, l, m)$ constitutes the "contraction" operation that eliminates internal degrees of freedom.
 
-#exampleblock([
-*Exercise: Multilinear algebra*
+*2. Determinant*: For an $n times n$ matrix $A$, the determinant $det(A)$ is multilinear in the rows (or columns) of $A$. This means:
+$
+det(mat(a_1; dots; alpha r_i + beta r_j; dots; a_n)) = alpha det(mat(a_1; dots; r_i; dots; a_n)) + beta det(mat(a_1; dots; r_j; dots; a_n))
+$
 
-Identify the multilinear algebra in the following expression
-1. scalar product: $f(x, y, z) = x y z$
-2. trace multiplication: $f(A, B, C) = tr(A B C)$
-3. kronecker product: $f(X, Y, Z) = X times.circle Y times.circle Z$
-4. addition: $f(x, y, z) = x + y + z$
+*3. Tensor product*: The tensor (Kronecker) product $A times.circle B$ creates a larger tensor from smaller ones:
+$
+(A times.circle B)_(i j, k l) = A_(i j) B_(k l)
+$
+This operation is bilinear in $A$ and $B$, making it fundamental for constructing quantum states from subsystem components.
+
+*4. Cross product*: In three dimensions, the cross product $bold(u) times bold(v)$ is bilinear in vectors $bold(u)$ and $bold(v)$, producing a vector perpendicular to both inputs.
+
+=== Why Multilinearity Matters for Tensor Networks
+
+Multilinearity is not merely a mathematical abstraction—it provides the computational foundation that makes tensor networks practical:
+
+*Efficient computation*: Multilinear operations can be computed using optimized linear algebra routines (BLAS/LAPACK), leveraging decades of algorithm development and hardware optimization.
+
+*Automatic differentiation*: The linearity in each argument enables efficient gradient computation through the chain rule, making tensor networks amenable to optimization-based algorithms.
+
+*Compositional structure*: Complex multilinear maps can be decomposed into sequences of simpler operations, enabling the divide-and-conquer strategies that make large-scale tensor computations feasible.
+
+*Hardware acceleration*: Modern GPUs and specialized tensor processing units are designed specifically for the linear algebra operations underlying multilinear computations.
+
+#exampleblock([
+*Exercise: Identifying Multilinear Operations*
+
+Determine whether each of the following expressions represents a multilinear operation. For each one, explain your reasoning.
+
+1. Scalar product: $f(x, y, z) = x y z$ where $x, y, z$ are scalars
+2. Trace multiplication: $f(A, B, C) = tr(A B C)$ where $A, B, C$ are matrices
+3. Kronecker product: $f(X, Y, Z) = X times.circle Y times.circle Z$ where $X, Y, Z$ are matrices
+4. Vector addition: $f(x, y, z) = x + y + z$ where $x, y, z$ are vectors
+
+*Hints*:
+- Test linearity by checking if $f(alpha u + beta v, w) = alpha f(u, w) + beta f(v, w)$ for the first argument
+- Remember that multilinearity requires linearity in _each_ argument separately
+- Consider how each operation behaves under scalar multiplication and addition
 
 #solution([
-  1. Yes
-  2. Yes
-  3. Yes
-  4. No
+  1. **Yes, multilinear**: The scalar product $f(x, y, z) = x y z$ is trilinear. For the first argument: $f(alpha x_1 + beta x_2, y, z) = (alpha x_1 + beta x_2) y z = alpha x_1 y z + beta x_2 y z = alpha f(x_1, y, z) + beta f(x_2, y, z)$. Similar linearity holds for the other arguments.
+
+  2. **Yes, multilinear**: The trace of matrix products $tr(A B C)$ is multilinear in each matrix. Since matrix multiplication is bilinear and trace is linear, their composition preserves multilinearity. For example: $tr((alpha A_1 + beta A_2) B C) = alpha tr(A_1 B C) + beta tr(A_2 B C)$.
+
+  3. **Yes, multilinear**: The Kronecker product is multilinear. Each entry $(X times.circle Y times.circle Z)_(i j k, l m n) = X_(i j) Y_(k l) Z_(m n)$ is a product of entries from the input matrices, making it linear in each matrix argument.
+
+  4. **No, not multilinear**: Vector addition $f(x, y, z) = x + y + z$ is _not_ multilinear—it's actually linear in all arguments simultaneously. Multilinearity requires the function to be linear in each argument when others are fixed, but here the function depends on all arguments equally rather than through products or contractions.
 ])
 ])
+
+*Key takeaway*: Multilinear operations typically involve products, contractions, or compositions that create interdependence between arguments, whereas simple addition lacks this multiplicative structure.
 
 #definition([Tensor Network])[
   A _tensor network_ is a mathematical framework for defining multilinear maps, which can be represented by a triple $cal(N) = (Lambda, cal(T), V_0)$, where:
   - $Lambda$ is the set of variables (indices) present in the network $cal(N)$
   - $cal(T) = {T_(V_k)}_(k=1)^K$ is the set of input tensors, where each tensor $T_(V_k)$ is associated with the index set $V_k$
   - $V_0$ specifies the indices of the output tensor
-  
+
   Each tensor $T_(V_k) in cal(T)$ is labeled by a set of variables $V_k subset.eq Lambda$, where the cardinality $|V_k|$ equals the rank of $T_(V_k)$. The variables in $Lambda without V_0$ are the internal indices that will be contracted (summed over).
 ]
 
@@ -146,11 +202,21 @@ In the following discussion, we will ignore the set notation and use the more co
   - Each index of tensor $T_i$ becomes an _edge_ or "leg" extending from the corresponding node
   - Internal indices become _internal edges_ connecting different nodes that share the same index
   - External indices become _external edges_ representing the dimensions of the final result
-  
+
   The diagram transforms abstract index manipulations into intuitive network topology where the computational structure becomes immediately apparent.
 ]
 
 This graphical notation extends the algebraic concept of tensor contraction through powerful visual representation, rendering complex multilinear operations more accessible and revealing the underlying computational structure that guides optimization strategies.
+
+=== Understanding Tensor Network Diagrams
+
+The graphical representation makes tensor operations intuitive by following simple visual rules:
+
+*Basic elements*:
+- *Nodes* (circles/shapes) represent tensors of any rank
+- *Edges* (lines) represent tensor indices/dimensions
+- *Connected edges* indicate shared indices that will be contracted (summed over)
+- *Free edges* represent the indices of the final result
 
 #align(center, text(10pt, canvas({
   import draw: *
@@ -168,6 +234,36 @@ This graphical notation extends the algebraic concept of tensor contraction thro
   content((rel: (0, -1), to: "A"), [Rank-3 tensor $A_(i j k)$])
 })))
 
+*Matrix multiplication as a working example*: Let's trace through how the diagram for matrix multiplication $C = A B$ corresponds to the algebraic expression:
+
+#align(center, text(12pt, canvas({
+  import draw: *
+  tensor((-2, 0), "A", [$A$])
+  tensor((2, 0), "B", [$B$])
+  labeledge("A", (rel: (-1.5, 0)), [$i$])
+  labeledge("B", (rel: (1.5, 0)), [$k$])
+  labelnode((0, 0), [$j$], name: "j")
+  line("j", "A")
+  line("j", "B")
+  content((0, -2), [$(A B)_(i k) = sum_j A_(i j) B_(j k)$])
+})))
+
+Reading the diagram:
+1. Matrix $A$ has indices $i$ (row) and $j$ (column)
+2. Matrix $B$ has indices $j$ (row) and $k$ (column)
+3. The shared index $j$ connects the matrices → contraction (summation)
+4. Free indices $i$ and $k$ → dimensions of result $C_(i k)$
+
+*Step-by-step contraction process*:
+1. **Identify shared indices**: $j$ appears in both tensors
+2. **Set up summation**: $sum_j$ over all values of index $j$
+3. **Form products**: For each $(i,k)$ pair, compute $sum_j A_(i j) B_(j k)$
+4. **Result structure**: Output tensor has indices corresponding to free edges
+
+=== Advanced Diagrammatic Examples
+
+*Example 1: Chain Matrix Multiplication*
+
 The diagrammatic representation of @eq:tensor-contraction reveals the underlying structure more clearly:
 #align(center, text(10pt, canvas({
   import draw: *
@@ -182,7 +278,64 @@ The diagrammatic representation of @eq:tensor-contraction reveals the underlying
   labeledge("E", (rel: (1, 0)), "n")
 })))
 
-This visual approach proves indispensable when analyzing complex tensor contractions, as illustrated in the following example.
+This visualization immediately reveals:
+- **Sequential structure**: Each matrix connects to exactly two neighbors
+- **Internal contractions**: Indices $j, k, l, m$ will be summed over
+- **Boundary indices**: Only $i$ and $n$ remain in the final result
+- **Optimization opportunities**: We can group operations to minimize intermediate tensor sizes
+
+*Example 2: Star Contraction Pattern*
+
+Consider three matrices converging on a common index:
+$
+O_(i j k) = sum_a A_(i a) B_(a j) C_(a k)
+$
+
+#align(center, text(12pt, canvas({
+  import draw: *
+  let s(it) = text(10pt, it)
+  tensor((-1.0, 0), "A", s[$A$])
+  tensor((1.0, 0), "B", s[$B$])
+  tensor((0, 1.0), "C", s[$C$])
+  labeledge("A", (rel: (-1.2, 0)), s[$i$])
+  labeledge("B", (rel: (1.2, 0)), s[$j$])
+  labeledge("C", (rel: (0, 1.2)), s[$k$])
+  labelnode((0, 0), s[$a$], name: "a")
+  line("a", "A")
+  line("a", "B")
+  line("a", "C")
+})))
+
+The star topology reveals important computational insights:
+- **Symmetry**: All three matrices play equivalent roles
+- **Bottleneck**: The central index $a$ determines computational cost
+- **Memory scaling**: Result size grows as $|i| times |j| times |k|$
+
+*Example 3: Trace Operations*
+
+The trace $tr(A) = sum_i A_(i i)$ appears as a "self-loop":
+
+#align(center, text(12pt, canvas({
+  import draw: *
+  tensor((0, 0), "A", [$A$])
+  bezier("A.north", "A.east", (0, 1), (1, 0), name:"loop")
+  content("loop.mid", [$i$], align: center, fill:white, frame:"rect", padding:0.1, stroke: none)
+})))
+
+When matrices compose before taking the trace, as in $tr(A B C)$, we get:
+
+#align(center, text(12pt, canvas({
+  import draw: *
+  tensor((1, 1), "A", "A")
+  tensor((3, 1), "B", "B")
+  tensor((5, 1), "C", "C")
+  labeledge("A", "B", "j")
+  labeledge("B", "C", "k")
+  bezier("A.north", "C.north", (1, 3), (5, 3), name:"line")
+  content("line.mid", "i", align: center, fill:white, frame:"rect", padding:0.1, stroke: none)
+})))
+
+*Insight from topology*: The closed loop structure immediately shows why trace permutation works—we're contracting around a cycle, and the starting point doesn't matter topologically.
 
 #exampleblock([
 *Example: Trace Permutation Rule*
@@ -211,33 +364,105 @@ The tensor network reveals the essential structure—a closed loop where indices
 ])
 
 #exampleblock([
-*Exercise: Tensor network diagram*
+*Exercise: Drawing Tensor Network Diagrams*
 
-Draw the tensor network diagram for the multilinear algebra operations in the first excerise.
+For each of the following operations, draw the corresponding tensor network diagram and identify the contracted and free indices:
+
+1. Vector dot product: $c = sum_i x_i y_i$
+2. Matrix-vector multiplication: $z_i = sum_j M_(i j) v_j$
+3. Bilinear form: $s = sum_(i j) x_i A_(i j) y_j$
+4. Kronecker product: $C_(i j k l) = A_(i j) B_(k l)$
+5. Quadratic form: $q = sum_(i j) x_i M_(i j) x_j$
+
+*Drawing tips*:
+- Start by identifying all tensors (vectors, matrices) and their indices
+- Draw nodes for each tensor, edges for each index
+- Connect edges that represent the same index
+- Label remaining free edges
+
 #solution([
-  1. #align(center, text(10pt, canvas({
-  import draw: *
-  tensor((0, 0), "x", [$x$])
-  tensor((1, 0), "y", [$y$])
-  tensor((2, 0), "z", [$z$])
-})))
-2. see above.
-3. #align(center, text(10pt, canvas({
-  import draw: *
-  tensor((0, 0), "X", [$X$])
-  tensor((1, 0), "Y", [$Y$])
-  tensor((2, 0), "Z", [$Z$])
-  line("X", (rel: (0, 0.7)))
-  line("X", (rel: (0, -0.7)))
-  line("Y", (rel: (0, 0.7)))
-  line("Y", (rel: (0, -0.7)))
-  line("Z", (rel: (0, 0.7)))
-  line("Z", (rel: (0, -0.7)))
-})))
+  1. **Dot product** $c = sum_i x_i y_i$:
+     - Two vector nodes connected by shared index $i$
+     - No free indices (scalar result)
+
+  2. **Matrix-vector** $z_i = sum_j M_(i j) v_j$:
+     - Matrix node with edges $i,j$ and vector node with edge $j$
+     - Index $j$ connects the nodes (contracted)
+     - Free index $i$ gives vector result
+
+  3. **Bilinear form** $s = sum_(i j) x_i A_(i j) y_j$:
+     - Three nodes: vector $x$ (index $i$), matrix $A$ (indices $i,j$), vector $y$ (index $j$)
+     - Both $i$ and $j$ are contracted
+     - No free indices (scalar result)
+
+  4. **Kronecker product** $C_(i j k l) = A_(i j) B_(k l)$:
+     - Two matrix nodes with no connecting edges
+     - All indices $i,j,k,l$ are free (no contractions)
+     - Disconnected diagram reflects product structure
+
+  5. **Quadratic form** $q = sum_(i j) x_i M_(i j) x_j$:
+     - Matrix node connected to the same vector node via two different paths
+     - Creates a loop structure where the vector appears twice
+     - All indices contracted (scalar result)
 ])
 ])
+
+*Key insight*: The connectivity pattern of the diagram directly reveals the computational structure—connected components show which tensors interact, while disconnected parts indicate independent computations.
+
+#exampleblock([
+*Exercise: Advanced Tensor Network Analysis*
+
+Consider the following tensor network contraction:
+$
+R = sum_(i,j,k,l) A_(i j) B_(j k) C_(k l) D_(l i)
+$
+
+1. Draw the tensor network diagram for this contraction
+2. Identify all possible contraction orders (hint: there are 5 distinct binary trees)
+3. For each order, determine the dimensions of intermediate tensors if all indices have size $n$
+4. Which contraction order minimizes peak memory usage?
+5. Convert this to einsum notation
+6. How would slicing over index $j$ affect the complexity?
+
+*Advanced challenge*: What is the treewidth of the line graph for this tensor network?
+
+#solution([
+  1. **Tensor network diagram**: Four tensors arranged in a square/cycle pattern:
+     ```
+     A(i,j) -- j -- B(j,k)
+       |               |
+       i               k
+       |               |
+     D(l,i) -- l -- C(k,l)
+     ```
+
+  2. **Contraction orders**: Due to the cyclic structure, there are 5 distinct binary contraction trees:
+     - $((A B)(C D))$: First contract $A,B$ and $C,D$ in parallel, then combine
+     - $((A D)(B C))$: Alternative parallel approach
+     - $(A(B(C D)))$: Sequential left-to-right
+     - $(((A B)C)D)$: Sequential alternative
+     - $(A((B C)D))$: Mixed approach
+
+  3. **Intermediate tensor dimensions**:
+     - $((A B)(C D))$: $A B$ creates $n^2$ elements ($i,k$ indices), $C D$ creates $n^2$ elements ($j,l$ indices)
+     - $((A D)(B C))$: Both intermediates have $n^2$ elements
+     - Sequential orders: Create intermediates with $n^3$ elements
+
+  4. **Optimal memory**: Parallel approaches $((A B)(C D))$ and $((A D)(B C))$ minimize peak memory at $n^2$ elements
+
+  5. **Einsum notation**: `ij,jk,kl,li->`
+
+  6. **Slicing over $j$**: Reduces all intermediate tensors by factor $n$, increases time by factor $n$
+
+  7. **Treewidth**: The line graph is a 4-cycle, which has treewidth 2 (can be decomposed with bags of size 3)
+])
+])
+
+*Learning objectives achieved*: This exercise integrates diagrammatic reasoning, complexity analysis, and optimization concepts while demonstrating how mathematical structure directly impacts computational efficiency.
 
 == Einsum Notation and Computational Complexity
+
+*Connecting to previous concepts*: The diagrammatic approach from Section 2.1 provides intuition, but computational practice requires precise notation and complexity analysis. This section bridges visual understanding with computational implementation.
 
 #definition([Einsum notation])[
   _Einsum notation_ (short for "Einstein summation notation") is a compact string-based representation for specifying tensor network topologies and contractions. The notation consists of:
@@ -245,15 +470,86 @@ Draw the tensor network diagram for the multilinear algebra operations in the fi
   - The symbol `->` separating inputs from outputs
   - Output tensor specification on the right side
   - Each character represents a unique tensor index
-  
+
   The contraction rules are:
   - Indices appearing only on the right side become output dimensions
   - Indices appearing on the left but not on the right are summed over (contracted)
-  
+
   For example, matrix multiplication $C = A B$ is represented as `ij,jk->ik`, where $i$ and $k$ are preserved output indices, and $j$ is contracted (summed over).
 ]
 
 In computational practice, this notation provides a concise way to encode contraction structure through simple syntax, making complex tensor operations easily readable and implementable.
+
+=== Understanding Computational Complexity: A Concrete Example
+
+Before diving into general complexity analysis, let's build intuition with a specific numerical example. Consider the matrix chain multiplication:
+$
+D = A B C
+$
+where $A in bb(R)^(1000 times 100)$, $B in bb(R)^(100 times 50)$, and $C in bb(R)^(50 times 200)$.
+
+*Naive approach* (left-to-right evaluation):
+1. First compute $A B$: requires $1000 times 100 times 50 = 5,000,000$ operations, producing a $1000 times 50$ matrix
+2. Then compute $(A B) C$: requires $1000 times 50 times 200 = 10,000,000$ operations
+3. **Total: 15,000,000 operations**
+
+*Optimized approach* (right-to-left evaluation):
+1. First compute $B C$: requires $100 times 50 times 200 = 1,000,000$ operations, producing a $100 times 200$ matrix
+2. Then compute $A (B C)$: requires $1000 times 100 times 200 = 20,000,000$ operations
+3. **Total: 21,000,000 operations**
+
+*Alternative grouping* $A (B C)$ vs $(A B) C$:
+In this example, the naive left-to-right approach actually wins! This demonstrates that optimal contraction order depends on the specific tensor dimensions—there's no universal "best" strategy.
+
+*Memory considerations*:
+- Naive approach: peak memory usage $= max(1000 times 50, 1000 times 200) = 200,000$ elements
+- Optimized approach: peak memory usage $= max(100 times 200, 1000 times 200) = 200,000$ elements
+
+Both approaches have identical memory footprints in this case, but the operation counts differ significantly.
+
+=== Complexity Metrics Explained
+
+Tensor contraction complexity can be analyzed through three complementary lenses:
+
+*Time complexity* ($≈ 100^4$ operations): The total number of floating-point operations (FLOPs) required for contraction. For einsum operations, this generally equals the product of all unique index dimensions—each combination of index values requires one multiplication and addition. Crucially, intelligent contraction ordering can dramatically reduce this from exponential to polynomial scaling.
+
+*Space complexity* ($≈ 100^2$ elements): The peak memory footprint needed to store the largest intermediate tensor during contraction. This represents the computational "bottleneck" that determines whether a calculation is feasible on available hardware.
+
+*Read-write complexity* ($≈ 4 × 100^2$ operations): The total memory bandwidth consumed by transferring all intermediate results between storage and processor. On modern architectures where memory access often dominates arithmetic costs, this metric frequently determines practical performance.
+
+Let's see these metrics in action with concrete examples:
+
+*Example 1: Star contraction* `ein"ai,aj,ak->ijk"` with all indices of size 100:
+- **Time complexity**: $100^4 = 100,000,000$ operations (all four indices must be summed)
+- **Space complexity**: $100^3 = 1,000,000$ elements (for the output tensor)
+- **Read-write**: Input ($3 times 100^2$) + Output ($100^3$) = $1,030,000$ elements
+
+*Example 2: Chain contraction* `ein"ab,bc,cd->ad"` with all indices of size 100:
+- **Naive order**: $100^4$ time, $100^2$ space
+- **Optimized order**: $2 times 100^3$ time, $100^2$ space
+- **Speedup**: 50× improvement in time complexity!
+
+*Example 3: Tensor decomposition* — why low-rank approximations work:
+
+Consider approximating a $1000 times 1000$ matrix using rank-$r$ SVD:
+- **Full matrix**: $10^6$ elements
+- **SVD representation**: $2000r + r$ elements
+- **Compression ratio**: $10^6 / (2000r + r) ≈ 500/r$ for large $r$
+
+For $r = 50$: compression ratio ≈ 10×, with controllable approximation error.
+
+=== Scaling Laws and Practical Implications
+
+*Polynomial vs exponential scaling*:
+- **Good**: Operations like matrix multiplication scale as $O(n^3)$ — manageable for large $n$
+- **Bad**: Naive tensor contractions often scale as $O(d^n)$ where $d$ is index dimension and $n$ is number of indices — quickly intractable
+
+*Real-world examples*:
+- **Quantum circuit simulation**: 40-qubit system has $2^(40) ≈ 10^(12)$ amplitudes — at the edge of classical tractability
+- **Machine learning**: Large language models use tensor operations with billions of parameters
+- **Scientific computing**: Climate models involve tensor networks with thousands of coupled variables
+
+*The optimization imperative*: Without careful contraction ordering, even moderately-sized problems become impossible. A 20-index tensor network with dimension-10 indices would require $10^(20)$ operations naively—far exceeding the number of atoms in the observable universe!
 
 #exampleblock([
 *Exercise: Einsum notation*
@@ -436,14 +732,40 @@ The einsum notation `ij,kl->ijkl` reveals the $O(n^4)$ complexity, which arises 
 
 Understanding the computational complexity of tensor network contraction requires connecting it to established hard problems in computer science. We achieve this through the concept of computational reduction.
 
+=== Intuitive Understanding of Computational Hardness
+
+Before diving into formal complexity theory, let's build intuition about why tensor network contraction becomes so difficult.
+
+*The combinatorial explosion*: Consider a simple tensor network with $n$ tensors, each connected to its neighbors in a chain. Even this basic structure offers exponentially many contraction orders:
+- For 3 tensors: 2 possible orders
+- For 4 tensors: 5 possible orders
+- For 5 tensors: 14 possible orders
+- For $n$ tensors: Catalan number $C_(n-1) = frac{1}{n} binom(2(n-1), n-1)$ possible orders
+
+The $n$-th Catalan number grows approximately as $frac{4^n}{sqrt(pi) n^(3/2)}$, which is exponential in $n$. With millions of possible contraction orders for even modest-sized networks, finding the optimal one becomes a formidable search problem.
+
+*Why brute force fails*: Even if we could evaluate each contraction order in constant time (which we can't), searching all possibilities requires exponential time. For a 20-tensor chain, we'd need to check roughly $6 times 10^(10)$ different orders—computationally prohibitive.
+
+*The connection to counting problems*: The computational difficulty stems from tensor networks' ability to encode complex combinatorial structures. When we contract a tensor network to produce a scalar output, we're effectively counting the number of ways certain combinatorial objects can be constructed—a fundamental #P problem.
+
+=== Complexity Theory Background
+
+*The complexity hierarchy*:
+- **P**: Problems solvable in polynomial time (like matrix multiplication)
+- **NP**: Decision problems where solutions can be verified in polynomial time
+- **#P**: Counting problems—computing the number of solutions to NP problems
+- **#P-complete**: The hardest problems in #P; if any #P-complete problem has a polynomial-time algorithm, then all #P problems do
+
+#P problems are generally considered harder than NP problems because counting solutions is typically more difficult than just finding one solution.
+
 *Computational reduction*: To establish computational hardness, we use the technique of _reduction_. If we can transform any instance of problem $cal(A)$ into an instance of problem $cal(B)$ using polynomial-time operations, then $cal(B)$ is at least as hard as $cal(A)$. When $cal(A)$ is known to be computationally intractable, this proves that $cal(B)$ is also intractable.
 
 #definition([2-SAT formula])[
     A _2-SAT formula_ is a Boolean formula in conjunctive normal form (CNF) where each clause contains at most two literals. For those not familiar with Boolean logic:
     - A _literal_ is a Boolean variable or its negation ($not$)
-    - A _clause_ is a disjunction (logical or: $or$) of literals  
+    - A _clause_ is a disjunction (logical or: $or$) of literals
     - A Boolean formula in _conjunctive normal form_ is a conjunction (logical and: $and$) of clauses
-    
+
     The _satisfiability problem_ asks whether there exists an assignment of truth values that makes the formula true. The _counting problem_ asks how many such satisfying assignments exist.
 ]
 
@@ -543,22 +865,57 @@ The left ordering proves dramatically superior: it achieves $O(n^3)$ time and $O
 Finding the globally optimal contraction order constitutes an NP-complete optimization problem@Markov2008. Fortunately, near-optimal solutions often suffice for practical applications and can be obtained efficiently through sophisticated heuristic methods. Modern optimization algorithms have achieved remarkable scalability, successfully handling tensor networks with over $10^4$ tensors@Gray2021,@Roa2024.
 
 The optimal contraction order has a deep mathematical connection to the _tree decomposition_@Markov2008 of the tensor network's line graph.
+
+=== Understanding Tree Decomposition: From Intuition to Formalism
+
+Before diving into formal definitions, let's build intuition about what tree decompositions represent and why they matter for tensor networks.
+
+*The big picture*: A tree decomposition is a way to organize the vertices of a graph into a tree structure such that the original graph's complexity is captured by the size of the largest "bag" in the tree. For tensor networks, this translates directly to the computational complexity of contraction.
+
+*Intuitive example*: Consider a simple path graph with vertices $A-B-C-D$. We can decompose this into overlapping groups: ${A, B}$, ${B, C}$, ${C, D}$, where adjacent groups share common vertices. The tree structure of these groups reveals the optimal computation order.
+
 #definition([Tree decomposition and treewidth])[A _tree decomposition_ of a (hyper)graph $G=(V,E)$ is a tree $T=(B,F)$ where each node $B_i in B$ contains a subset of vertices in $V$ (called a "bag"), satisfying:
 
-1. Every vertex $v in V$ appears in at least one bag.
-2. For each (hyper)edge $e in E$, there exists a bag containing all vertices in $e$.
-3. For each vertex $v in V$, the bags containing $v$ form a connected subtree of $T$.
+1. **Coverage**: Every vertex $v in V$ appears in at least one bag.
+2. **Edge containment**: For each (hyper)edge $e in E$, there exists a bag containing all vertices in $e$.
+3. **Connectivity**: For each vertex $v in V$, the bags containing $v$ form a connected subtree of $T$.
 
 The _width_ of a tree decomposition is the size of its largest bag minus one. The _treewidth_ of a graph is the minimum width among all possible tree decompositions.
 ]
 
+=== From Tensor Networks to Line Graphs
 
-The line graph of a tensor network is a graph where vertices represent indices and edges represent tensors sharing those indices. The relationship between a tensor network's contraction order and the tree decomposition of its line graph can be understood through several key correspondences:
+*Construction process*: The line graph of a tensor network transforms the structure in a specific way:
+- Each **index** (edge in tensor network) becomes a **vertex** in the line graph
+- Each **tensor** (node in tensor network) becomes a **hyperedge** connecting multiple vertices
+
+*Why this transformation matters*: The line graph captures exactly which indices need to be considered together during contraction, making the relationship between network topology and computational complexity explicit.
+
+*Working example*: Let's trace through the transformation for a simple 3-tensor chain:
+
+Original tensor network: $A_(i j) - B_(j k) - C_(k l)$
+- Tensors: $A$, $B$, $C$
+- Indices: $i$, $j$, $k$, $l$
+
+Line graph:
+- Vertices: $i$, $j$, $k$, $l$
+- Hyperedges: ${i, j}$ (from tensor $A$), ${j, k}$ (from tensor $B$), ${k, l}$ (from tensor $C$)
+
+=== Tree Decomposition in Action
+
+The relationship between a tensor network's contraction order and the tree decomposition of its line graph can be understood through several key correspondences:
 
 - Each leg (index) in the tensor network becomes a vertex in the line graph, while each tensor becomes a hyperedge connecting multiple vertices.
 - The tree decomposition's first two requirements ensure that all tensors are accounted for in the contraction sequence - each tensor must appear in at least one bag, with each bag representing a contraction step.
 - The third requirement of the tree decomposition maps to an important constraint in tensor contraction: an index can only be eliminated after considering all tensors connected to it.
 - For tensor networks with varying index dimensions, we can extend this relationship to weighted tree decompositions, where vertex weights correspond to the logarithm of the index dimensions.
+
+*Practical interpretation*:
+- **Bag size** → **Memory requirements**: The largest bag determines peak memory usage
+- **Tree structure** → **Contraction order**: The tree traversal gives the optimal computation sequence
+- **Bag intersections** → **Data flow**: Shared vertices between bags show which intermediate results must be passed between computation steps
+
+=== Worked Example: Complete Analysis
 
 The figure below illustrates these concepts with (a) a tensor network containing four tensors $T_1$, $T_2$, $T_3$ and $T_4$ and eight indices labeled $A$ through $H$, (b) its corresponding line graph, and (c) a tree decomposition of that line graph.
 
@@ -646,6 +1003,27 @@ caption: [(a) A tensor network. (b) A line graph for the tensor network. Labels 
 )
 
 The tree decomposition in (c) consists of 6 bags, each containing at most 3 indices, indicating that the treewidth of the tensor network is 2. The tensors $T_1$, $T_2$, $T_3$ and $T_4$ are contained in bags $B_1$, $B_5$, $B_6$ and $B_2$ respectively. Following the tree structure, we perform the contraction from the leaves. First, we contract bags $B_1$ and $B_2$ into $B_3$, yielding an intermediate tensor $I_(1 4) = T_1 * T_4$ (where "$*$" denotes tensor contraction) with indices $B$ and $E$. Next, we contract bags $B_5$ and $B_6$ into $B_4$, producing another intermediate tensor $I_(2 3) = T_2 * T_3$ also with indices $B$ and $E$. Finally, contracting $B_3$ and $B_4$ yields the desired scalar result.
+
+*Step-by-step analysis*:
+
+1. **Identifying the structure**: The original tensor network (a) shows four tensors with specific connectivity. Converting to the line graph (b) reveals that indices $B$, $E$, and $G$ are highly connected (appearing in multiple tensors).
+
+2. **Tree decomposition properties**:
+   - **Coverage verified**: Every index $A, B, C, D, E, F, G, H$ appears in at least one bag
+   - **Edge containment verified**: Each tensor's indices are fully contained in some bag ($T_1$ in $B_1$, $T_2$ in $B_5$, etc.)
+   - **Connectivity verified**: Each index appears in a connected set of bags (e.g., index $B$ appears in bags $B_1, B_3, B_4, B_5$ which form a connected subtree)
+
+3. **Computational interpretation**:
+   - **Treewidth = 2**: Maximum bag size is 3, so treewidth = 3 - 1 = 2
+   - **Memory complexity**: Peak memory usage is determined by largest intermediate tensor, which has 2 indices (from bag intersections)
+   - **Time complexity**: Each contraction step processes tensors according to bag contents, giving polynomial-time overall complexity
+
+4. **Contraction execution**:
+   - Contract $T_1$ and $T_4$ first (leaves of tree decomposition) → intermediate with indices ${B, E}$
+   - Contract $T_2$ and $T_3$ in parallel → another intermediate with indices ${B, E}$
+   - Final contraction of the two intermediates → scalar result
+
+*Key insight*: The tree decomposition directly prescribes an efficient contraction order. The tree structure ensures that intermediate tensors remain small (bounded by treewidth), preventing the exponential explosion that makes naive contraction intractable.
 
 #figure(canvas({
   import draw: *
@@ -737,7 +1115,7 @@ In the following, we introduce the local search method `TreeSA` in detail.
   let leftright = (-0.8, -3)
   let rightleft = (-0.8, -3)
   let rightright = (0.8, -3)
-  
+
   line(rootroot, root, stroke: (dash: "dashed"))
 
   for (a, b) in ((root, left), (root, right), (left, leftleft), (left, leftright)){
@@ -839,12 +1217,24 @@ Additionally, the `TreeSA` method supports the slicing technique.
 When the space complexity is too large, one can loop over a subset of indices, and then contract the intermediate results in the end.
 Such technique can reduce the space complexity, but slicing $n$ indices will increase the time complexity by $2^n$.
 
-=== Slicing Technique
+=== Slicing Technique: Trading Time for Space
 
-Slicing is a technique to reduce the space complexity of the tensor network by looping over a subset of indices.
-This effectively reduces the size of the tensor network inside the loop, and the space complexity can potentially be reduced.
-For example, in @fig:slicing, we slice the tensor network over the index $i$. The label $i$ is removed from the tensor network, at the cost of contraction multiple tensor networks.
+Slicing is a fundamental technique to reduce the space complexity of tensor network contractions by systematically looping over selected indices. This approach transforms memory-bound problems into computationally-intensive ones, often making previously infeasible calculations tractable on limited hardware.
 
+=== Understanding Slicing: The Core Concept
+
+*Basic principle*: Instead of contracting a full tensor network at once, we fix certain indices to specific values, contract the resulting smaller network, then repeat for all possible index values and sum the results.
+
+*Mathematical formulation*: Consider a tensor network contraction $R = sum_("all indices") product_("tensors") T_i$. If we choose to slice over index $j$ with dimension $d_j$, this becomes:
+$
+R = sum_(j=1)^(d_j) sum_("other indices") product_("tensors") T_i(j "fixed")
+$
+
+The inner summation represents a smaller tensor network (with one fewer free index), contracted $d_j$ times.
+
+*Why slicing works*: By fixing some indices, we reduce the rank of intermediate tensors, dramatically lowering memory requirements. The trade-off is that we must repeat the contraction multiple times.
+
+For example, in @fig:slicing, we slice the tensor network over the index $i$. The label $i$ is removed from the tensor network, at the cost of contracting multiple tensor networks.
 
 #figure(canvas({
   import draw: *
@@ -857,7 +1247,7 @@ For example, in @fig:slicing, we slice the tensor network over the index $i$. Th
     line(a, b, name: "e"+str(k), stroke: (if k == 4 {(paint: red, thickness: 2pt)} else {black}))
   }
   content((rel: (0, 0.5), to: "e4.mid"), text(14pt)[$i$])
-  
+
   set-origin((7.5, 0))
   line((-5.5, 0), (-4.5, 0), mark: (end: "straight"))
   content((-5, 0.4), text(14pt)[slicing])
@@ -870,6 +1260,70 @@ For example, in @fig:slicing, we slice the tensor network over the index $i$. Th
   }
   content((rel: (0, 0.5), to: "e4.mid"), text(14pt)[$i$])
 }), caption: [The slicing technique. The tensor network is sliced over the index $i$.]) <fig:slicing>
+
+=== Complexity Trade-offs: A Quantitative Analysis
+
+*Space complexity reduction*: Slicing $k$ indices, each of dimension $d$, reduces the largest intermediate tensor size by a factor of $d^k$. This can transform intractable problems into manageable ones.
+
+*Time complexity increase*: The same slicing increases time complexity by exactly $d^k$—we must perform $d^k$ separate contractions.
+
+*The sweet spot*: Optimal slicing balances these competing factors. Generally, slicing is beneficial when:
+- Memory constraints are more limiting than computational time
+- The sliced indices have relatively small dimensions
+- Alternative contraction orders don't provide sufficient memory reduction
+
+=== Practical Slicing Strategies
+
+*1. Greedy dimension-based slicing*: Slice indices with the smallest dimensions first to minimize time overhead while achieving memory reduction.
+
+*2. Bottleneck-targeted slicing*: Identify the largest intermediate tensor in the contraction tree and slice indices that specifically reduce its size.
+
+*3. Adaptive slicing*: Start with aggressive slicing to ensure the calculation fits in memory, then gradually reduce slicing to balance time and space.
+
+*4. Hierarchical slicing*: For very large problems, slice multiple indices but organize the loops efficiently to minimize memory allocation overhead.
+
+=== Real-world Examples and Benchmarks
+
+*Quantum circuit simulation*: A 40-qubit quantum circuit simulation might require $2^(40) ≈ 1 TB$ of memory without slicing. Slicing over 10 qubits reduces memory to $2^(30) ≈ 1 GB$ at the cost of $2^(10) = 1024×$ more computation time.
+
+*Machine learning*: Large tensor decompositions in neural networks often slice over batch dimensions, processing mini-batches sequentially to fit in GPU memory.
+
+*Scientific computing*: Climate models slice over spatial dimensions, processing geographical regions separately to manage memory while maintaining accuracy.
+
+=== Implementation Considerations
+
+*Memory management*: Efficient slicing implementations reuse memory buffers across loop iterations to minimize allocation overhead.
+
+*Parallelization*: Slicing loops are trivially parallelizable—different threads can handle different index values independently.
+
+*Cache efficiency*: Smart slicing respects memory hierarchy, ensuring that frequently accessed data remains in cache across iterations.
+
+*Numerical stability*: When summing many partial results, consider accumulation strategies that minimize round-off errors.
+
+=== Decision Framework: When to Slice
+
+Use this decision tree to determine optimal slicing strategy:
+
+1. **Can the problem fit in available memory without slicing?**
+   - Yes → No slicing needed, use optimal contraction order
+   - No → Proceed to step 2
+
+2. **What is the primary constraint?**
+   - Memory → Aggressive slicing to meet memory budget
+   - Time → Conservative slicing, explore other optimizations first
+   - Both → Balanced approach, slice minimally to fit memory
+
+3. **Which indices should be sliced?**
+   - Prefer indices with small dimensions
+   - Target indices that appear in the largest intermediate tensors
+   - Avoid slicing indices that appear in many tensors (high connectivity)
+
+4. **How many indices to slice?**
+   - Start with minimal slicing to meet memory constraints
+   - Monitor time/space trade-off empirically
+   - Consider diminishing returns as more indices are sliced
+
+This systematic approach ensures that slicing enhances rather than hinders overall performance.
 
 Continuing from the previous example, we can use the `slice_code` function to reduce the space complexity.
 ```julia
@@ -919,7 +1373,7 @@ where $U$ and $V$ are unitary matrices and $S$ contains non-negative singular va
   line("k", "L")
 })))
 
-The compression efficiency depends on the dimensions involved. Let $d_i = \dim(i)$, $d_j = \dim(j)$, and $d_k = \dim(k)$ denote the sizes of the respective indices. 
+The compression efficiency depends on the dimensions involved. Let $d_i = \dim(i)$, $d_j = \dim(j)$, and $d_k = \dim(k)$ denote the sizes of the respective indices.
 
 *Compression condition*: Meaningful compression requires $d_k < min(d_i, d_j)$ —the internal bond dimension must be smaller than both external dimensions.
 
@@ -934,9 +1388,9 @@ The compression efficiency depends on the dimensions involved. Let $d_i = \dim(i
   $
   where:
   - $R$ is the _CP rank_ (number of rank-1 components)
-  - $lambda_r$ are optional scaling factors  
+  - $lambda_r$ are optional scaling factors
   - $u_k^(r) in bb(R)^(d_k)$ are factor vectors for the $k$-th mode and $r$-th component
-  
+
   This decomposition is particularly effective for tensors with inherent low-rank structure.
 ]
 
@@ -968,7 +1422,7 @@ The compression efficiency depends on the dimensions involved. Let $d_i = \dim(i
 })), numbering: none)
 
 *Compression analysis*: For an $N$-mode tensor with mode dimensions ${d_i}_(i=1)^N$ and CP rank $R$:
-- Original storage: $product_(i=1)^N d_i$ elements  
+- Original storage: $product_(i=1)^N d_i$ elements
 - Decomposed storage: $R sum_(i=1)^N d_i + R$ elements (including scaling factors)
 - Compression ratio: $(product_(i=1)^N d_i)/(R(sum_(i=1)^N d_i + 1))$
 
@@ -987,7 +1441,7 @@ For our rank-4 example: $(d_i d_j d_k d_l)/(R(d_i + d_j + d_k + d_l + 1))$
   - $cal(X) in bb(R)^(r_1 times r_2 times dots times r_N)$ is the _core tensor_ encoding mode interactions
   - $U_k in bb(R)^(d_k times r_k)$ are mode-wise factor matrices (typically orthogonal)
   - $r_k$ are the mode ranks (dimensions of the core tensor)
-  
+
   This decomposition provides more flexibility than CP decomposition at the cost of exponential core tensor growth with the number of modes.
 ]
 
@@ -1039,7 +1493,7 @@ Consequently, Tucker decomposition finds optimal application in moderate-order s
   - $A_k^(i_k) in bb(R)^(r_(k-1) times r_k)$ are intermediate tensors for $k = 2, dots, N-1$
   - $A_N^(i_N) in bb(R)^(r_(N-1))$ is the last tensor (vector)
   - $r_k$ are the _bond dimensions_ (ranks of virtual indices)
-  
+
   The storage requirement scales as $O(sum_(k=1)^N d_k r_(k-1) r_k)$ with $r_0 = r_N = 1$, providing efficient compression for high-dimensional tensors.
 ]
 #align(center, text(10pt, canvas({
@@ -1178,25 +1632,25 @@ function tensor_train_decomposition(tensor::AbstractArray, max_rank::Int; atol=1
     dims = size(tensor)
     n = length(dims)
     tensors = Array{Float64, 3}[]
-    
+
     # Initialize left bond dimension
     left_bond = 1
     current_tensor = reshape(tensor, dims[1], :)  # Matricize first mode
-    
+
     # Sweep through all modes except the last
     for i in 1:(n-1)
         # SVD with rank truncation
         U, S, V, new_rank = truncated_svd(current_tensor, max_rank, atol)
-        
+
         # Store current tensor with proper bond structure
         push!(tensors, reshape(U, (left_bond, dims[i], new_rank)))
-        
+
         # Prepare remainder for next iteration
         remainder = Diagonal(S) * V'
         current_tensor = reshape(remainder, new_rank * dims[i+1], :)
         left_bond = new_rank
     end
-    
+
     # Final tensor has right bond dimension 1
     push!(tensors, reshape(current_tensor, (left_bond, dims[n], 1)))
     return MPS(tensors)
@@ -1208,11 +1662,11 @@ end
 ```julia
 function truncated_svd(matrix::AbstractArray, max_rank::Int, atol)
     U, S, V = svd(matrix)
-    
+
     # Determine truncation rank: respect both rank limit and error tolerance
     significant_values = S .> atol
     effective_rank = min(max_rank, sum(significant_values))
-    
+
     # Return truncated factors
     return U[:, 1:effective_rank], S[1:effective_rank], V[:, 1:effective_rank], effective_rank
 end
@@ -1220,7 +1674,7 @@ end
 
 *Truncation strategy*: The algorithm balances two competing objectives by maintaining bond dimensions at computationally manageable levels while retaining singular values above the specified error threshold. This dual constraint ensures both computational tractability and approximation accuracy.
 
-To recover the original tensor, we construct the matrix product state by creating the tensor network topology and performing the contraction: 
+To recover the original tensor, we construct the matrix product state by creating the tensor network topology and performing the contraction:
 
 ```julia
 # Function to contract the TT cores to reconstruct the tensor
@@ -1349,7 +1803,7 @@ The backward rule is given by:
 ])
 
 In `OMEinsum`, the backward rule of einsum has already been ported to `ChainRulesCore`, which can be directly used in `Zygote` and `Flux`.
-It also implements a 
+It also implements a
 
 ```julia
 julia> gradients = cost_and_gradient(optcode, (tensors...,));
@@ -1637,7 +2091,7 @@ Question: How to compute $angle.l "GHZ"|O|"GHZ" angle.r$ and what is the complex
   angle.l psi | U | psi angle.r = angle.l Z angle.r_"ancilla"
   $
   where the measurement is performed on the ancilla qubit in the computational basis after applying the Hadamard test circuit.
-  
+
   Specifically, measuring the ancilla qubit in the $Z$-basis yields:
   - $angle.l Z angle.r_"ancilla" = "Re"(angle.l psi | U | psi angle.r)$ for the standard Hadamard test
   - $angle.l X angle.r_"ancilla" = "Im"(angle.l psi | U | psi angle.r)$ for the modified Hadamard test (with additional $S$ gate)
@@ -1937,11 +2391,11 @@ Then we have
 
 #definition([ZX Calculus])[
   The _ZX calculus_ is a complete graphical language for representing and reasoning about quantum circuits and processes. It consists of:
-  - _Z-spiders_ (green nodes): representing rotations around the Z-axis and computational basis operations  
+  - _Z-spiders_ (green nodes): representing rotations around the Z-axis and computational basis operations
   - _X-spiders_ (red nodes): representing rotations around the X-axis and superposition operations
   - _Wires_: connecting spiders and representing quantum information flow
   - _Rewrite rules_: graphical transformations that preserve quantum mechanical equivalence
-  
+
   The calculus is _complete_, meaning any equation that holds between quantum processes can be derived using the graphical rewrite rules. Unlike traditional tensor networks that focus on efficient computation, ZX calculus emphasizes formal reasoning and proof verification in quantum mechanics.
 ]
 
@@ -1988,7 +2442,7 @@ The two spiders are defined as follows:
 #figure(canvas({
   import draw: *
   let s(it) = text(11pt, it)
-  
+
   // Green Z-spider
   zspider((0, 0), phase: [$alpha$], name: "Z")
   line("Z", (rel: (0, 1)))
@@ -2045,7 +2499,7 @@ The ZX-calculus is governed by several key rewrite rules:
 #figure(canvas({
   import draw: *
   let s(it) = text(10pt, it)
- 
+
   // Spider fusion
   zspider((0.5, 0), phase: s[$alpha$], name: "Z1")
   zspider((-0.5, 0), phase: s[$beta$], name: "Z2")
@@ -2057,7 +2511,7 @@ The ZX-calculus is governed by several key rewrite rules:
   line("Z3", (rel: (0.8, 0)))
   line("Z3", (rel: (-0.8, 0)))
   content((1.5, -1), s[(f) fusion])
-  
+
   // identity
   set-origin((5, 0))
   let O = (0, 0)
@@ -2256,7 +2710,7 @@ This formalism allows us to describe various noise processes:
 Models energy loss processes with Kraus operators:
 $ K_0 = mat(1, 0; 0, sqrt(1-gamma)), quad K_1 = mat(0, sqrt(gamma); 0, 0) $
 
-=== Phase damping  
+=== Phase damping
 Models pure dephasing with:
 $ K_0 = sqrt(1-gamma/2) I, quad K_1 = sqrt(gamma/2) Z $
 
@@ -2292,7 +2746,7 @@ Sometimes, we use the superoperator representation, which corresponds to the con
   content((0, -0.9), s[density matrix])
 
   set-origin((4, 0))
- 
+
   tensor((0, 0.5), "E", [$cal(E)$])
   line("E", (rel: (-0.5, 0.5)))
   line("E", (rel: (0.5, 0.5)))
@@ -2445,7 +2899,7 @@ Or diagramatically,
 
 In the path-integral point of view, we either pick the first term or the second term in a single path. The first term has the power of damping the amplitude of states, while the second term has rank 1, and can be used to truncate the tensor network. As a consequence, quantum circuits with finite depolarizing noise can be simulated in polynomial time@Gao2018@Fontana2023.
 
-  
+
 = Quantum Error Correction
 Quantum error correction (QEC) addresses a fundamental challenge in quantum computing: protecting fragile quantum information from inevitable errors caused by environmental decoherence, imperfect control systems, and gate imperfections@nielsen2010quantum@gottesman1997stabilizer@calderbank1996good.
 
@@ -2473,7 +2927,7 @@ $
 *Code space definition*: The quantum code space consists of all states that are $+1$ eigenvectors of every stabilizer operator. This space contains the protected logical information.
 
 *Error detection*: Measuring the stabilizer generators reveals whether errors have occurred:
-- All generators yield $+1$: state remains in code space  
+- All generators yield $+1$: state remains in code space
 - Any generator yields $-1$: error detected, creating an "error syndrome"
 
 *Key insight*: Stabilizer measurements preserve quantum information because they project onto subspaces (code space or error spaces) rather than classical bit values. The logical quantum state remains coherent within these subspaces.
@@ -2482,9 +2936,9 @@ $
 #definition([Quantum Code])[
     An $[[n,k,d]]$ quantum code encodes $k$ logical qubits into $n$ physical qubits with minimum distance $d$. The parameters have precise meanings:
     - $n$: number of physical qubits required
-    - $k$: number of logical qubits protected  
+    - $k$: number of logical qubits protected
     - $d$: minimum weight of Pauli operators that can transform one codeword into a different codeword
-    
+
     The distance $d$ determines error-correcting capability: the code can detect up to $d-1$ errors and correct up to $floor((d-1)/2)$ errors.
   ]
 
@@ -2492,11 +2946,11 @@ $
 
 #definition([CSS Code@calderbank1996good@steane1996error@steane1996multiple])[
     A quantum stabilizer code is called a _Calderbank-Shor-Steane (CSS) code_ if its stabilizer group can be generated entirely by Pauli operators containing only $X$ or only $Z$ (no $Y$ operators):
-    
+
     $
     cal(S) = angle.l S_a angle.r_(a=1,dots,n-k), quad "where " S_a in {I, X}^(times.circle n) union {I, Z}^(times.circle n)
     $
-    
+
     This structure enables classical error correction techniques to be applied separately to bit-flip ($X$) and phase-flip ($Z$) errors.
   ]
 *Practical significance*: CSS codes represent a large and important class of quantum error-correcting codes that can be constructed using classical error correction principles. Many of the most practical quantum codes, including surface codes and color codes, belong to this family due to their relatively simple implementation requirements.
@@ -2583,10 +3037,10 @@ Also we can have different sizes of the surface code.
 If some Pauli errors occur, some of the stabilizers will anti-commute with the errors. When we measure them, we usually call the measurement outcome of all the stabilizers the syndrome. The decoding problem asks: given the syndrome, find the probable error pattern that is consistent with the syndrome.
 
 #definition([MLE Problem])[
-    The most-likely error (MLE) problem: given the syndrome, find the most probable error pattern that is consistent with the syndrome. 
+    The most-likely error (MLE) problem: given the syndrome, find the most probable error pattern that is consistent with the syndrome.
     $
     op("argmax",
-     limits: #true)_(e) p(e) \ 
+     limits: #true)_(e) p(e) \
      "s.t." H(e) = s
     $
     where $H(e)$ is the syndrome of the error pattern $e$.
@@ -2595,7 +3049,7 @@ If some Pauli errors occur, some of the stabilizers will anti-commute with the e
 For a given error, applying any stabilizer to it leaves the syndrome unchanged. All such errors within the same degenerate class have an equivalent effect on the logical information. Thus, a better decoding approach than MLE is MLD (Maximum Likelihood Decoding), which directly determines the most probable logical effect of the error rather than the exact physical error.
 
 #definition([MLD Problem])[
-    The maximum likelihood decoding (MLD) problem: given the syndrome, find the most probable logical state by summing over all the error patterns that belong to the same degenerate class and are consistent with the syndrome. 
+    The maximum likelihood decoding (MLD) problem: given the syndrome, find the most probable logical state by summing over all the error patterns that belong to the same degenerate class and are consistent with the syndrome.
     $
     op("argmax",
      limits: #true)_(l) p(l) = op("argmax",
@@ -2679,7 +3133,7 @@ Here we directly give the tensor network representation@Piveteau2024@chubb2021ge
   }
 }))
 
-In the middle of the figure, we have 9 tensors representing the depolarizing channel acting on the physical qubits.  
+In the middle of the figure, we have 9 tensors representing the depolarizing channel acting on the physical qubits.
 #figure(canvas({
   import draw: *
 
@@ -2717,5 +3171,5 @@ The variables connected to the depolarizing channel represent Boolean variables 
  $])
  content((rel: (6, -1), to: "check-label"),text(12pt)[$j_1, j_2, j_3, ..., j_k in {0, 1}$])
 }))
-The stabilizer variables are fixed to the measured syndrome values, while the logical variables represent the marginal probabilities computed via tensor network contraction. After contracting such a tensor network, we can get the marginal probability of the logical variables. 
+The stabilizer variables are fixed to the measured syndrome values, while the logical variables represent the marginal probabilities computed via tensor network contraction. After contracting such a tensor network, we can get the marginal probability of the logical variables.
 #bibliography("refs.bib")
