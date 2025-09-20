@@ -1,8 +1,8 @@
 Objectives:
 
-- Can use tensor network to represent quantum states, quantum circuits and quantum channels.
-- Can use tensor network to represent quantum error correction codes.
-- Can use OMEinsum to contract a tensor network.
+- Can use tensor networks to represent quantum states, quantum circuits, and quantum channels.
+- Can use tensor networks to represent quantum error correction codes.
+- Can use OMEinsum to contract tensor networks.
 
 = Part 1
 
@@ -24,39 +24,39 @@ Objectives:
   - Probabilistic modeling (arXiv:2405.14060)
   - Quantum computation
 
-== Diagramatic langauge (10min)
+== Diagrammatic language (10min)
 
-- variables, or index, or leg
-- vector, matrix and tensor
-- contraction, matrix multiplication as an example
+- variables, indices, or legs
+- vectors, matrices, and tensors
+- contraction: matrix multiplication as an example
   - nested loops
   - open indices
-  - contraction complexity (naively)
+  - contraction complexity (naive approach)
 - Examples
   - e.g.1 trace
   - e.g.2 summation
-  - e.g.3 multiplying a seqence of matrices
-  - e.g.4 kronecker product
+  - e.g.3 multiplying a sequence of matrices
+  - e.g.4 Kronecker product
   - e.g.5 trace permutation
   - e.g.6 proving trace permutation
-- Tensor Network & Data Compression
+- Tensor Networks & Data Compression
   - e.g.7 SVD and data compression
   - e.g.8 Tucker decomposition and CP decomposition
   - e.g.9 matrix product state (MPS, tensor train), GHZ state
   - e.g.10 tree tensor network (TTN)
   - e.g.11 projected entangled pair of states (PEPS), maybe the toric code state?
 
-== Quantum circuit and tensor networks (10min)
-- Quantum states: zero state, GHZ state.
-- Gates: Hadamard gate, CZ gate and CNOT gate, etc.
-- Example 1: Bell state preparation, extend to GHZ state.
+== Quantum circuits and tensor networks (10min)
+- Quantum states: zero state, GHZ state
+- Gates: Hadamard gate, CZ gate, CNOT gate, etc.
+- Example 1: Bell state preparation, extended to GHZ state
 - Example 2: Quantum teleportation
 
 = Part 2
 == Noisy simulation (10min)
 - Density matrix
-- Quantum channel
-  - Kraus representation and Superoperator
+- Quantum channels
+  - Kraus representation and superoperator
   - e.g.1 Depolarizing channel
   - e.g.2 Thermal relaxation channel
 - Efficient simulation of quantum channels (arXiv:1810.03176)
@@ -69,27 +69,27 @@ Objectives:
 
 == Einsum notation (2min)
 
-- definition
-- the above example
+- Definition
+- Examples from above
 
 == Tensor network contraction (10min)
-- complexity, big-O notation
-- contracting a tensor network is \#P-hard
-- examples
-  - contract an MPS
-  - contract a TTN
-  - contract a PEPS on square lattice
+- Complexity: big-O notation
+- Contracting tensor networks is \#P-hard
+- Examples
+  - Contract an MPS
+  - Contract a TTN
+  - Contract a PEPS on square lattice
 - Treewidth (5min)
-  - definition
-  - the treewidth of low dimensional topology (arXiv:quant-ph/0511069)
-  - the tree SA algorithm (arXiv:2108.05665).
+  - Definition
+  - The treewidth of low dimensional topology (arXiv:quant-ph/0511069)
+  - The tree SA algorithm (arXiv:2108.05665)
 - Slicing and compression
-  - data compression (arXiv:1403.2048)
-  - slicing
+  - Data compression (arXiv:1403.2048)
+  - Slicing
 
-== Optinal
+== Optional
 - Autodiff (3min)
-- Complex numbers, a tensor network perspective(3min)
+- Complex numbers: a tensor network perspective (3min)
 
 = Part 3
 == Hands on 1: OMEinsum

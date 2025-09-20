@@ -70,7 +70,7 @@ Advanced Materials Thrust, Function Hub, HKUST(GZ)])
 = Tensor Networks
 
 == Representations of Multilinear Algebra
-A _tensor network_ is a mathematical framework that represents multilinear algebra operations as intuitive graphical structures, where tensors become nodes and shared indices become connecting edges. This diagrammatic approach transforms complex high-dimensional contractions into accessible visual networks that expose underlying computational structure.
+A _tensor network_ is a mathematical framework that represents multilinear algebra operations as intuitive graphical structures, where tensors become nodes and shared indices become connecting edges. This diagrammatic approach transforms complex high-dimensional contractions into accessible visual networks that expose the underlying computational structure.
 
 The framework exhibits remarkable universality, emerging across diverse domains: _einsum_ notation@Harris2020 in numerical computing, _factor graphs_@Bishop2006 in probabilistic inference, _sum-product networks_ in machine learning, and _junction trees_@Villescas2023 in graphical models. Tensor networks have revolutionized quantum circuit simulation@Markov2008, quantum error correction@Piveteau2024, neural network compression@Qing2024, and strongly correlated quantum materials@Haegeman2016.
 
@@ -150,7 +150,7 @@ In the following discussion, we will ignore the set notation and use the more co
   The diagram transforms abstract index manipulations into intuitive network topology where the computational structure becomes immediately apparent.
 ]
 
-This graphical notation extends the algebraic concept of tensor contraction through powerful visual representation, rendering complex multilinear operations more accessible and revealing underlying computational structure that guides optimization strategies.
+This graphical notation extends the algebraic concept of tensor contraction through powerful visual representation, rendering complex multilinear operations more accessible and revealing the underlying computational structure that guides optimization strategies.
 
 #align(center, text(10pt, canvas({
   import draw: *
@@ -192,7 +192,7 @@ $
 "tr"(A B C) = "tr"(C A B) = "tr"(B C A)
 $
 
-In the algebraic proof, this identity follows from the definition of matrix multiplication and trace, but requires careful index manipulation. In the tensor network approach, the graphical approach reveals why this identity holds at a topological level.
+The algebraic proof follows from the definition of matrix multiplication and trace, but requires careful index manipulation. In the tensor network approach, the graphical approach reveals why this identity holds at a topological level.
 
 #figure(canvas({
   import draw: *
@@ -312,7 +312,7 @@ julia> getiyv(code)  # get the indices of the output tensor
  'd': ASCII/Unicode U+0064 (category Ll: Letter, lowercase)
 ```
 
-The complexity of the contraction can be computed with the `contraction_complexity` function. It requires the sizes of the indices, which can be specified with a dictionary that maps the indices to their sizes. Here, we use the `uniformsize` function to specify that all indices have the same size.
+The complexity of the contraction can be computed with the `contraction_complexity` function. It requires the sizes of the indices, which can be specified with a dictionary that maps indices to their sizes. Here, we use the `uniformsize` function to specify that all indices have the same size.
 
 ```julia
 julia> label_sizes = uniformsize(code, 100)  # define the sizes of the indices
@@ -1146,7 +1146,7 @@ The tensor train format offers several computational advantages:
 
 }), numbering: none)
   The factorization is usually done by first reshaping the tensor into a matrix and then applying singular value decomposition. By eliminating small singular values, the bond dimension can be reduced.
-  Easy to compress is a feature of all loopless tensor networks, including the tensor train. In the following example, we show a uniform state can be represented as a tensor train of rank 1.
+  Easy compression is a feature of all loopless tensor networks, including the tensor train. In the following example, we show that a uniform state can be represented as a tensor train of rank 1.
 
 ```julia
 julia> uniform_state(n) = fill(sqrt(1/2^n), 2^n);
@@ -1220,7 +1220,7 @@ end
 
 *Truncation strategy*: The algorithm balances two competing objectives by maintaining bond dimensions at computationally manageable levels while retaining singular values above the specified error threshold. This dual constraint ensures both computational tractability and approximation accuracy.
 
-To recover the tensor, we construct the matrix product state, we construct the tensor network topology and 
+To recover the original tensor, we construct the matrix product state by creating the tensor network topology and performing the contraction: 
 
 ```julia
 # Function to contract the TT cores to reconstruct the tensor
@@ -1732,7 +1732,7 @@ The corresponding tensor network representation is:
 
 == Example: Quantum teleportation
 
-Teleportation transmits an unknown state $|psi angle.r$ from Alice to Bob using a shared Bell pair and two classical bits. The steps are: (1) prepare a Bell pair on qubits 2–3, (2) perform a Bell-basis measurement on qubits 1–2, (3) apply Pauli corrections $Z^(m_1) X^(m_2)$ on qubit 3 according to outcomes $(m_1, m_2)$.
+Teleportation transmits an unknown state $|psi angle.r$ from Alice to Bob using a shared Bell pair and two classical bits. The steps are: (1) prepare a Bell pair on qubits 2–3, (2) perform a Bell-basis measurement on qubits 1–2, (3) apply Pauli corrections $Z^(m_1) X^(m_2)$ on qubit 3 according to the outcomes $(m_1, m_2)$.
 
 === Circuit
 
@@ -2580,10 +2580,10 @@ Also we can have different sizes of the surface code.
 }))
 
 == Decoding problem
-If some Pauli errors happened, some of the stabilizers will be anti-commute with the errors. When we measure them We usually call the measurement outcome of the all stabilizers as syndrome. The decoding problem is given the syndrome, find the probable error pattern that is consistent with the syndrome.
+If some Pauli errors occur, some of the stabilizers will anti-commute with the errors. When we measure them, we usually call the measurement outcome of all the stabilizers the syndrome. The decoding problem asks: given the syndrome, find the probable error pattern that is consistent with the syndrome.
 
 #definition([MLE Problem])[
-    The most-likely error (MLE) problem is given the syndrome, find the most probable error pattern that is consistent with the syndrome. 
+    The most-likely error (MLE) problem: given the syndrome, find the most probable error pattern that is consistent with the syndrome. 
     $
     op("argmax",
      limits: #true)_(e) p(e) \ 
@@ -2595,7 +2595,7 @@ If some Pauli errors happened, some of the stabilizers will be anti-commute with
 For a given error, applying any stabilizer to it leaves the syndrome unchanged. All such errors within the same degenerate class have an equivalent effect on the logical information. Thus, a better decoding approach than MLE is MLD (Maximum Likelihood Decoding), which directly determines the most probable logical effect of the error rather than the exact physical error.
 
 #definition([MLD Problem])[
-    The maximum likelihood decoding (MLD) problem is given the syndrome, find the most probable logical state by summing over all the error patterns that belong to the same degenerate class and are consistent with the syndrome. 
+    The maximum likelihood decoding (MLD) problem: given the syndrome, find the most probable logical state by summing over all the error patterns that belong to the same degenerate class and are consistent with the syndrome. 
     $
     op("argmax",
      limits: #true)_(l) p(l) = op("argmax",
@@ -2609,7 +2609,7 @@ As shown, the MLD decoding problem involves summing over all error patterns with
 #exampleblock([
 *Example: Decoding problem*
 
-Suppose there is an $X$ error on the qubit $2$.  The decoding process is to find the most probable error pattern that is consistent with the syndrome.
+Suppose there is an $X$ error on qubit $2$. The decoding process is to find the most probable error pattern that is consistent with the syndrome.
 
 #figure(canvas({
   import draw: *
@@ -2626,10 +2626,10 @@ Suppose there is an $X$ error on the qubit $2$.  The decoding process is to find
   content((6, 1.4), box(stroke: black, inset: 6pt, [$X$ stabilizers: \ $X_1X_2X_4X_5$ \ $X_3X_6$ \ $X_4X_7$ \ $X_5X_6X_8X_9$],fill: aqua, radius: 4pt))
   content((10, 1.4), box(stroke: black, inset: 6pt, [$Z$ stabilizers: \ #text(fill: red)[$Z_1Z_2$] \ #text(fill: red)[$Z_2Z_3Z_5Z_6$] \ $Z_4Z_5Z_7Z_8$ \ $Z_8Z_9$],fill: yellow, radius: 4pt))
 }))
-Only stabilizer $Z_1Z_2$ and $Z_2Z_3Z_5Z_6$ is anti-commute with the error. So if we measure all the stabilizers, we will get six $+1$ and two $-1$. Base on this syndrome, decoders will try to find the most probable error pattern or logical state.
+Only stabilizers $Z_1Z_2$ and $Z_2Z_3Z_5Z_6$ anti-commute with the error. So if we measure all the stabilizers, we will get six $+1$ and two $-1$. Based on this syndrome, decoders will try to find the most probable error pattern or logical state.
 ])
 == Tensor network decoder
-Here we directly give the tensor network representation@Piveteau2024@chubb2021general of the decoding problem. The dimension of the variables is 2.
+Here we directly give the tensor network representation@Piveteau2024@chubb2021general of the decoding problem. All variables have dimension 2.
 #figure(canvas({
   import draw: *
 
@@ -2679,7 +2679,7 @@ Here we directly give the tensor network representation@Piveteau2024@chubb2021ge
   }
 }))
 
-In the middle of the figure, we have 9 tensors represent the depolarizing channel acts on the physical qubits.  
+In the middle of the figure, we have 9 tensors representing the depolarizing channel acting on the physical qubits.  
 #figure(canvas({
   import draw: *
 
