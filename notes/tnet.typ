@@ -1483,10 +1483,10 @@ Consider preparing a Bell state $|Phi^+ angle.r = (|00 angle.r + |11 angle.r)/sq
   line("noise4", (rel: (1, 0)))
 
   // Add density matrix legs
-  bezier("noise1.north", (rel: (0, 0.8), to: "noise1"))
-  bezier("noise2.south", (rel: (0, -0.8), to: "noise2"))
-  bezier("noise3.north", (rel: (0, 0.8), to: "noise3"))
-  bezier("noise4.south", (rel: (0, -0.8), to: "noise4"))
+  bezier("noise1.north", (rel: (0, 0.4), to: "noise1.north"), (rel: (0, 0.8), to: "noise1.north"))
+  bezier("noise2.south", (rel: (0, -0.4), to: "noise2.south"), (rel: (0, -0.8), to: "noise2.south"))
+  bezier("noise3.north", (rel: (0, 0.4), to: "noise3.north"), (rel: (0, 0.8), to: "noise3.north"))
+  bezier("noise4.south", (rel: (0, -0.4), to: "noise4.south"), (rel: (0, -0.8), to: "noise4.south"))
 }), numbering: none)
 
 The tensor network represents the full density matrix evolution, capturing how noise degrades quantum correlations. For depolarizing noise with strength $p$, the final state becomes:
