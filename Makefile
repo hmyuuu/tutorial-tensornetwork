@@ -1,4 +1,4 @@
-JL = julia --project
+JL = julia --project=. 
 
 init:
 	$(JL) -e 'using Pkg; Pkg.instantiate()'
